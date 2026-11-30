@@ -1,0 +1,19 @@
+
+services:
+  todo-app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+
+    container_name: todo-container
+
+    ports:
+      - "3000:3000"
+
+    volumes:
+      - todo-data:/app/backend/data
+
+    restart: unless-stopped
+
+volumes:
+  todo-data:
