@@ -7,7 +7,9 @@ const dataDirectory = path.join(__dirname, "data");
 
 fs.mkdirSync(dataDirectory, { recursive: true });
 
-const dbPath = path.join(dataDirectory, "todos.db");
+// Use a separate database when running automated tests
+const dbPath =
+    process.env.DB_PATH || path.join(dataDirectory, "todos.db");
 
 const db = new sqlite3.Database(dbPath);
 
