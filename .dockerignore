@@ -1,6 +1,35 @@
-node_modules
-**/node_modules
-.git
+# Node.js dependencies
+node_modules/
+**/node_modules/
+
+# Git and editor files
+.git/
 .gitignore
-.vscode
-backend/data
+.vscode/
+.idea/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+backend/data/
+
+# Terraform files
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfplan
+**/terraform.tfvars
+**/*.auto.tfvars
+
+# SSH keys and certificates
+*.pem
+*.key
+
+# Logs
+*.log
