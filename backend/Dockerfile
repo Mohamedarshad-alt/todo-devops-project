@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y \
 COPY backend/package*.json ./
 
 # Compile SQLite for this Linux environment
-RUN npm_config_build_from_source=true npm ci
+RUN npm ci
 
 # Copy backend source code
 COPY backend/ ./
