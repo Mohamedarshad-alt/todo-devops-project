@@ -1,9 +1,6 @@
-
 services:
   todo-app:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
+    image: ghcr.io/mohamedarshad-alt/todo-devops-project/todo-app:${IMAGE_TAG:-v1.0.6}
 
     container_name: todo-container
 
