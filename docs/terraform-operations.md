@@ -62,9 +62,7 @@ terraform output
 
 ## 8. Remote state management
 
-Terraform state is stored in the dedicated S3 bucket:
-
-`todo-devops-terraform-state-788516091241-ap-south-1`
+Terraform state is stored in a dedicated, private S3 bucket configured in the Terraform backend.
 
 State key:
 
