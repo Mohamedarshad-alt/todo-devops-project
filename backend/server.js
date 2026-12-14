@@ -1,19 +1,83 @@
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+const client = require("prom-client");
 const db = require("./database");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middleware
+// ==========================================
+// PROMETHEUS METRICS CONFIGURATION
+// ==========================================
+
+const register = new client.Registry();
+
+client.collectDefaultMetrics({
+    register,
+    prefix: "todo_"
+});
+
+// Total HTTP requests
+const httpRequestsTotal = new client.Counter({
+    name: "todo_http_requests_total",
+    help: "Total number of HTTP requests",
+    labelNames: ["method", "route", "status_code"],
+    registers: [register]
+});
+
+// HTTP request duration
+const httpRequestDuration = new client.Histogram({
+    name: "todo_http_request_duration_seconds",
+    help: "HTTP request duration in seconds",
+    labelNames: ["method", "route", "status_code"],
+    buckets: [0.1, 0.3, 0.5, 1, 2, 5],
+    registers: [register]
+});
+
+// ==========================================
+// MIDDLEWARE
+// ==========================================
+
 app.use(cors());
 app.use(express.json());
+
+// Track HTTP requests
+app.use((req, res, next) => {
+    if (req.path === "/metrics") {
+        return next();
+    }
+
+    const start = process.hrtime.bigint();
+
+    res.on("finish", () => {
+        const duration =
+            Number(process.hrtime.bigint() - start) / 1e9;
+
+        const route = req.route
+            ? req.baseUrl + req.route.path
+            : "unmatched";
+
+        const labels = {
+            method: req.method,
+            route,
+            status_code: String(res.statusCode)
+        };
+
+        httpRequestsTotal.inc(labels);
+        httpRequestDuration.observe(labels, duration);
+    });
+
+    next();
+});
 
 // Serve frontend files
 app.use(express.static(path.join(__dirname, "../frontend")));
 
-// Health check endpoint (Application + Database)
+// ==========================================
+// HEALTH CHECK
+// ==========================================
+
 app.get("/health", (req, res) => {
     db.get("SELECT 1 AS database_status", [], (err, row) => {
         if (err || !row) {
@@ -33,12 +97,32 @@ app.get("/health", (req, res) => {
     });
 });
 
+// ==========================================
+// PROMETHEUS METRICS ENDPOINT
+// ==========================================
+
+app.get("/metrics", async (req, res) => {
+    try {
+        res.set("Content-Type", register.contentType);
+        res.end(await register.metrics());
+    } catch (error) {
+        res.status(500).end(error.message);
+    }
+});
+
+// ==========================================
+// TODO CRUD OPERATIONS
+// ==========================================
+
 // GET - Fetch all todos
 app.get("/api/todos", (req, res) => {
     db.all("SELECT * FROM todos", [], (err, rows) => {
         if (err) {
-            return res.status(500).json({ error: err.message });
+            return res.status(500).json({
+                error: err.message
+            });
         }
+
         res.json(rows);
     });
 });
@@ -58,7 +142,9 @@ app.post("/api/todos", (req, res) => {
         [title.trim(), 0],
         function (err) {
             if (err) {
-                return res.status(500).json({ error: err.message });
+                return res.status(500).json({
+                    error: err.message
+                });
             }
 
             res.status(201).json({
@@ -80,7 +166,9 @@ app.put("/api/todos/:id", (req, res) => {
         [title, completed ? 1 : 0, id],
         function (err) {
             if (err) {
-                return res.status(500).json({ error: err.message });
+                return res.status(500).json({
+                    error: err.message
+                });
             }
 
             if (this.changes === 0) {
@@ -105,7 +193,9 @@ app.delete("/api/todos/:id", (req, res) => {
         [id],
         function (err) {
             if (err) {
-                return res.status(500).json({ error: err.message });
+                return res.status(500).json({
+                    error: err.message
+                });
             }
 
             if (this.changes === 0) {
@@ -121,7 +211,11 @@ app.delete("/api/todos/:id", (req, res) => {
     );
 });
 
-// Start server
+// ==========================================
+// START SERVER
+// ==========================================
+
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`Todo application running on port ${PORT}`);
+    console.log("Prometheus metrics available at /metrics");
 });
